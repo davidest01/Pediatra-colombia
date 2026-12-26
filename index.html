@@ -352,7 +352,6 @@
       .lg\:col-span-7 { grid-column: span 7 / span 7; }
     }
   </style>
-  <script src="./jsQR.min.js" defer></script>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
 
@@ -522,6 +521,14 @@
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
           Limpiar
         </button>
+        <button type="button" id="btn-clear-all" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold transition" title="Borrar todo el contenido de todas las celdas para iniciar un paciente nuevo desde cero">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          Borrar todo (Nuevo paciente)
+        </button>
+        <button type="button" id="btn-undo-clear" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition opacity-80" title="Recuperar los datos anteriores si los borraste por error">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          Recuperar datos
+        </button>
       </div>
     </div>
   </header>
@@ -587,15 +594,25 @@
           </div>
 
           <!-- Edad por fechas -->
-          <div id="panel-age-dates" class="hidden grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="dob" class="block text-xs font-semibold text-slate-600 mb-1">Fecha de nacimiento</label>
-              <input id="dob" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          <div id="panel-age-dates" class="hidden space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="dob" class="block text-xs font-semibold text-slate-600 mb-1">Fecha de nacimiento</label>
+                <input id="dob" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              </div>
+              <div>
+                <label for="visit-date" class="block text-xs font-semibold text-slate-600 mb-1">Fecha de consulta</label>
+                <input id="visit-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              </div>
             </div>
-            <div>
-              <label for="visit-date" class="block text-xs font-semibold text-slate-600 mb-1">Fecha de consulta</label>
-              <input id="visit-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <!-- Resultado visible de Edad Calculada y Edad Corregida (Pretérmino) -->
+          <div id="age-calc-result" class="hidden rounded-xl border border-teal-200 bg-teal-50/70 p-2.5 text-xs text-teal-950 space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="font-bold text-teal-900">Edad cronológica: <span id="age-calc-chrono">—</span></span>
+              <span id="age-calc-sub" class="text-[11px] text-teal-800"></span>
             </div>
+            <div id="age-calc-preterm" class="hidden pt-1 border-t border-teal-200/70 text-[11px] font-semibold text-amber-900"></div>
           </div>
         </div>
 
@@ -684,6 +701,29 @@
               <label for="birth-length" class="block text-xs font-semibold text-slate-600 mb-1">Talla al nacer (cm)</label>
               <input id="birth-length" type="number" min="25" max="65" step="0.5" value="50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600" />
             </div>
+          </div>
+
+          <!-- Integración: Edad Cronológica, Semanas de Prematuridad y Edad Corregida -->
+          <div id="ga-preterm-summary" class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="ga-preterm-title" class="font-bold text-slate-800">Cálculo de Edad y Prematuridad</span>
+              <span id="ga-preterm-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-900">A término</span>
+            </div>
+            <div id="ga-preterm-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+              <div class="rounded-lg bg-white border border-slate-200 p-2">
+                <div class="text-[10px] uppercase font-semibold text-slate-500">Edad cronológica</div>
+                <div id="ga-val-chrono" class="text-xs font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+              <div class="rounded-lg bg-white border border-slate-200 p-2">
+                <div class="text-[10px] uppercase font-semibold text-slate-500">Semanas prematuridad</div>
+                <div id="ga-val-prem" class="text-xs font-bold text-slate-900 mt-0.5">0 sem (a término)</div>
+              </div>
+              <div class="rounded-lg bg-white border border-slate-200 p-2">
+                <div class="text-[10px] uppercase font-semibold text-slate-500">Edad corregida</div>
+                <div id="ga-val-corr" class="text-xs font-bold text-slate-900 mt-0.5">No aplica</div>
+              </div>
+            </div>
+            <p id="ga-preterm-note" class="text-[11px] text-slate-600 leading-snug"></p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1363,6 +1403,38 @@
         </div>
 
         <!-- Tabs -->
+        <!-- Preterm Age & WHO Table Z-Score Comparison Card -->
+        <div id="preterm-compare-card" class="hidden rounded-2xl border border-amber-300 bg-amber-50/70 p-4 shadow-sm space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="clock" class="w-4 h-4 text-amber-700"></i>
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-950">Comparación Edad Cronológica vs. Edad Corregida (Factor de Corrección OMS)</span>
+            </div>
+            <span id="preterm-compare-offset" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300"></span>
+          </div>
+          <div id="preterm-compare-ages" class="text-xs text-amber-950 leading-relaxed"></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-amber-200 text-[11px] text-amber-900 uppercase">
+                  <th class="py-1.5 pr-3 font-semibold">Indicador OMS</th>
+                  <th class="py-1.5 px-2 font-semibold">Z Cronológica</th>
+                  <th class="py-1.5 px-2 font-semibold">Z Corregida</th>
+                  <th class="py-1.5 px-2 font-semibold">Δ Z (Corrección)</th>
+                  <th class="py-1.5 pl-2 font-semibold">Variación en clasificación</th>
+                </tr>
+              </thead>
+              <tbody id="preterm-compare-tbody" class="divide-y divide-amber-200/70"></tbody>
+            </table>
+          </div>
+          <div id="preterm-ig-summary-strip" class="hidden rounded-xl border border-teal-300 bg-white/90 px-3 py-2 text-xs text-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div id="preterm-ig-summary-text" class="leading-snug"></div>
+            <button type="button" id="btn-goto-preterm-curves" class="shrink-0 px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-semibold transition">
+              Ver Curvas Pretérmino →
+            </button>
+          </div>
+        </div>
+
         <!-- Syndromic Diagnosis Card -->
         <div id="syndromic-dx-card" class="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 shadow-sm space-y-2">
           <div class="flex items-center justify-between gap-2">
@@ -1383,6 +1455,9 @@
             </button>
             <button type="button" data-tab="charts" class="tab-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-white border border-transparent transition">
               Curvas OMS
+            </button>
+            <button type="button" data-tab="preterm" id="tab-btn-preterm" class="tab-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-white border border-transparent transition">
+              Curvas Pretérmino
             </button>
             <button type="button" data-tab="highlights" class="tab-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-white border border-transparent transition">
               PAI, Suplementos y Conducta
@@ -1509,6 +1584,75 @@
                 <button type="button" id="btn-add-hist" class="col-span-2 sm:col-span-1 py-2 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold">+ Agregar</button>
               </div>
               <div id="hist-list" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2B: Curvas Pretérmino (INTERGROWTH-21st) -->
+          <div id="tab-preterm" class="hidden p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Curvas para Prematuros — INTERGROWTH-21st</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Estándar internacional postnatal (27–64 sem EPM, Lancet Glob Health 2015) y tamaño al nacer (22–44+6 sem EG).</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="preterm-chart-mode" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+                  <option value="png">Postnatal (27–64 sem EPM)</option>
+                  <option value="nbs">Nacimiento (22–44+6 sem EG)</option>
+                </select>
+                <select id="preterm-chart-indicator" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+                  <option value="wfa">Peso (kg)</option>
+                  <option value="lfa">Longitud (cm)</option>
+                  <option value="hcfa">Perímetro Cefálico (cm)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="preterm-status-banner" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 leading-relaxed"></div>
+
+            <!-- KPI summary cards for Peso, Longitud, PC -->
+            <div id="preterm-kpi-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+
+            <!-- Main Canvas 2D Preterm Chart -->
+            <div class="rounded-2xl border border-slate-200 bg-white p-3">
+              <div class="relative h-72 w-full">
+                <canvas id="preterm-chart" class="w-full h-full"></canvas>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-600 mt-2">
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-teal-700 inline-block"></span> P50 (Mediana)</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-2 rounded bg-emerald-100 border border-emerald-400 inline-block"></span> P10–P90 (AEG)</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-amber-600 inline-block"></span> P10 / P90</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-rose-600 inline-block"></span> P3 / P97</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span> Control actual</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rotate-45 bg-indigo-600 inline-block"></span> Al nacer</span>
+              </div>
+            </div>
+
+            <!-- Birth Size Table (IG-21st Newborn Size) -->
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">Evaluación al Nacer — INTERGROWTH-21st (22–44+6 sem EG)</h4>
+                <span id="preterm-birth-ga-tag" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800">—</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-[11px] text-slate-600 uppercase">
+                      <th class="py-1.5 pr-2 font-semibold">Medida al nacer</th>
+                      <th class="py-1.5 px-2 font-semibold">Valor</th>
+                      <th class="py-1.5 px-1.5 font-semibold">P3</th>
+                      <th class="py-1.5 px-1.5 font-semibold">P10</th>
+                      <th class="py-1.5 px-1.5 font-semibold">P50</th>
+                      <th class="py-1.5 px-1.5 font-semibold">P90</th>
+                      <th class="py-1.5 px-1.5 font-semibold">P97</th>
+                      <th class="py-1.5 pl-2 font-semibold">Clasificación</th>
+                    </tr>
+                  </thead>
+                  <tbody id="preterm-birth-tbody" class="divide-y divide-slate-200/70"></tbody>
+                </table>
+              </div>
+              <p class="text-[11px] text-slate-500">
+                Nota metodológica: Fenton 2013 requiere licencia externa; esta app integra las ecuaciones y tablas abiertas y validadas de <strong>INTERGROWTH-21st</strong> (Villar et al., <em>Lancet</em> 2014 / <em>Lancet Glob Health</em> 2015), recomendadas en seguimiento de prematuros.
+              </p>
             </div>
           </div>
 
@@ -1640,7 +1784,8 @@
       'check-circle-2': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
       'clock': '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
       'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-      'smile': '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>'
+      'smile': '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
+      'trash-2': '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>'
     };
     window.lucide = {
       createIcons: function() {
@@ -1983,11 +2128,13 @@
     }
 
     function getChronologicalDays() {
-      if (state.ageMode === 'dates' && state.dob && state.visitDate) {
+      if (state.ageMode === 'dates' && state.dob) {
         const d1 = new Date(state.dob + 'T00:00:00');
-        const d2 = new Date(state.visitDate + 'T00:00:00');
-        const diff = Math.round((d2 - d1) / 86400000);
-        return Math.max(0, Math.min(diff, 6569)); // max 17y 11m 29d
+        const d2 = state.visitDate ? new Date(state.visitDate + 'T00:00:00') : new Date();
+        if (!isNaN(d1.getTime()) && !isNaN(d2.getTime())) {
+          const diff = Math.round((d2 - d1) / 86400000);
+          return Math.max(0, Math.min(diff, 6569)); // max 17y 11m 29d
+        }
       }
       const total = Math.round(state.years * 365.25 + state.months * 30.4375 + state.days);
       return Math.max(0, Math.min(total, 6569));
@@ -2194,9 +2341,9 @@
       else if (ageMonths < 144) rrMax = 28;
       else rrMax = 22;
 
-      const isTachypnea = state.vsRr >= rrMax;
-      const hrStatus = state.vsHr > hrMax ? 'Taquicardia' : (state.vsHr < hrMin ? 'Bradicardia' : 'Normal');
-      const tempStatus = state.vsTemp >= 38.0 ? 'Fiebre' : (state.vsTemp < 35.5 ? 'Hipotermia' : (state.vsTemp >= 37.5 ? 'Febrícula' : 'Normal'));
+      const isTachypnea = state.vsRr > 0 && state.vsRr >= rrMax;
+      const hrStatus = !state.vsHr ? '—' : (state.vsHr > hrMax ? 'Taquicardia' : (state.vsHr < hrMin ? 'Bradicardia' : 'Normal'));
+      const tempStatus = !state.vsTemp ? '—' : (state.vsTemp >= 38.0 ? 'Fiebre' : (state.vsTemp < 35.5 ? 'Hipotermia' : (state.vsTemp >= 37.5 ? 'Febrícula' : 'Normal')));
       const spo2Cutoff = state.highAltitude ? 90 : 92;
       const spo2Low = state.vsSpo2 > 0 && state.vsSpo2 < spo2Cutoff;
 
@@ -2744,6 +2891,22 @@
       const syndromes = [];
       const byCode = Object.fromEntries(res.indicators.map(i => [i.code, i]));
       const hfaZ = byCode.hfa?.z ?? null;
+
+      // Preterm INTERGROWTH-21st syndrome
+      if (res.pretermIG && res.pretermIG.isPreterm && res.pretermIG.inPngRange) {
+        const w = res.pretermIG.postnatal.wfa;
+        if (w && w.pct !== null) {
+          if (w.pct < 3) {
+            syndromes.push({ label: `PEG Severo INTERGROWTH-21st (Peso P${w.pct.toFixed(1)}, EPM ${res.pretermIG.pmaWeeks.toFixed(1)}s)`, tone: 'red' });
+          } else if (w.pct < 10) {
+            syndromes.push({ label: `PEG INTERGROWTH-21st (Peso P${w.pct.toFixed(1)}, EPM ${res.pretermIG.pmaWeeks.toFixed(1)}s)`, tone: 'amber' });
+          } else if (w.pct > 90) {
+            syndromes.push({ label: `GEG INTERGROWTH-21st (Peso P${w.pct.toFixed(1)}, EPM ${res.pretermIG.pmaWeeks.toFixed(1)}s)`, tone: 'amber' });
+          } else if (res.pretermIG.useIgPrimary) {
+            syndromes.push({ label: `AEG INTERGROWTH-21st (Peso P${w.pct.toFixed(0)}, EPM ${res.pretermIG.pmaWeeks.toFixed(1)}s)`, tone: 'green' });
+          }
+        }
+      }
 
       // Respiratory syndromes
       if (res.crupEval) {
@@ -3424,18 +3587,457 @@
         });
       }
 
-      const globalDx = buildGlobalDiagnosis(indicators, isUnder5, evalMonths, corrDays, canCorrect);
+      const pretermIG = evaluatePretermIG(chronoDays, adjHeight);
+      const globalDx = buildGlobalDiagnosis(indicators, isUnder5, evalMonths, corrDays, canCorrect, pretermIG);
       const conduct = buildConduct(indicators, globalDx, isUnder5, evalMonths, corrDays, canCorrect);
       const pai = buildPAI(chronoAge.totalMonths, state.sex, state.birthWeight);
 
+      // Compute side-by-side comparison of WHO table Z-scores: Chronological vs Corrected Age
+      const pretermComparison = [];
+      if (canCorrect && corrDays >= 0) {
+        const chronoMonths = chronoAge.totalMonths;
+        const corrAgeObj = formatAge(corrDays);
+        const corrMonths = corrAgeObj.totalMonths;
+        const cUnder5 = chronoDays <= 1826;
+        const kUnder5 = corrDays <= 1826;
+
+        // Helper to compute Z for a specific indicator and age in days/months
+        const zFor = (code, d, m, u5) => {
+          if (code === 'wfa' && state.weight > 0) {
+            const tbl = u5 ? WHO_LMS.wfa0[sKey] : WHO_LMS.wfa5[sKey];
+            const lms = interpLMS(tbl, u5 ? d : m);
+            return calcWHOZ(state.weight, lms);
+          }
+          if (code === 'hfa' && adjHeight > 0) {
+            const tbl = u5 ? WHO_LMS.hfa0[sKey] : WHO_LMS.hfa5[sKey];
+            const lms = interpLMS(tbl, u5 ? d : m);
+            return calcWHOZ(adjHeight, lms);
+          }
+          if (code === 'bfa' && bmi && bmi > 0) {
+            const tbl = u5 ? WHO_LMS.bfa0[sKey] : WHO_LMS.bfa5[sKey];
+            const lms = interpLMS(tbl, u5 ? d : m);
+            return calcWHOZ(bmi, lms);
+          }
+          if (code === 'hca' && u5 && state.hc > 0) {
+            const lms = interpLMS(WHO_LMS.hca0[sKey], d);
+            return calcWHOZ(state.hc, lms);
+          }
+          return null;
+        };
+
+        const defs = [
+          { code: 'wfa', name: 'Peso / Edad (P/E)' },
+          { code: 'hfa', name: 'Talla / Longitud / Edad (T/E)' },
+          { code: 'bfa', name: 'IMC / Edad (IMC/E)' },
+          { code: 'hca', name: 'Perímetro Cefálico / Edad (PC/E)' }
+        ];
+        defs.forEach(def => {
+          const zCh = zFor(def.code, chronoDays, chronoMonths, cUnder5);
+          const zCo = zFor(def.code, corrDays, corrMonths, kUnder5);
+          if (zCh !== null || zCo !== null) {
+            const cCh = classifyIndicator(def.code, zCh, cUnder5).label;
+            const cCo = classifyIndicator(def.code, zCo, kUnder5).label;
+            pretermComparison.push({
+              code: def.code,
+              name: def.name,
+              zCh, zCo,
+              delta: (zCh !== null && zCo !== null) ? (zCo - zCh) : null,
+              clsCh: cCh,
+              clsCo: cCo,
+              changed: cCh !== cCo
+            });
+          }
+        });
+      }
       lastResult = {
         chronoDays, chronoAge, corrDays, canCorrect, evalDays, evalAge, evalMonths,
+        isPreterm, corrOffsetDays, pretermComparison, pretermIG,
         isUnder5, adjHeight, techLabel, bmi, indicators, globalDx, conduct, pai
       };
       return lastResult;
     }
 
-    function buildGlobalDiagnosis(indicators, isUnder5, evalMonths, corrDays, canCorrect) {
+
+    // ── INTERGROWTH-21st Preterm Growth Standards (100% Offline) ──
+    // Source 1: Postnatal Growth of Preterm Infants (27–64w PMA), Villar J et al., Lancet Glob Health 2015 (doi:10.1016/S2214-109X(15)00163-1)
+    // Source 2: Extended Newborn Size Standards (22–44+6w GA), ropensci/gigs ig_nbs_ext
+    const IG_NBS = {"wfga":{"1":[[22.0,0.34,0.38,0.48,0.62,0.7],[23.0,0.39,0.43,0.56,0.71,0.8],[24.0,0.44,0.5,0.64,0.82,0.92],[25.0,0.51,0.57,0.73,0.93,1.05],[26.0,0.58,0.65,0.83,1.06,1.2],[27.0,0.66,0.74,0.95,1.21,1.36],[28.0,0.75,0.84,1.07,1.37,1.54],[29.0,0.84,0.95,1.21,1.56,1.75],[30.0,0.95,1.07,1.37,1.76,1.97],[31.0,1.08,1.21,1.55,1.98,2.23],[32.0,1.21,1.36,1.74,2.23,2.5],[33.0,1.18,1.44,1.95,2.52,2.81],[34.0,1.46,1.71,2.22,2.78,3.08],[35.0,1.71,1.96,2.47,3.03,3.32],[36.0,1.93,2.18,2.69,3.25,3.54],[37.0,2.14,2.39,2.89,3.45,3.74],[38.0,2.32,2.57,3.08,3.63,3.92],[39.0,2.49,2.74,3.24,3.79,4.08],[40.0,2.63,2.88,3.38,3.93,4.22],[41.0,2.76,3.01,3.51,4.06,4.35],[42.0,2.88,3.12,3.62,4.17,4.46],[43.0,2.98,3.22,3.72,4.27,4.55],[44.0,3.06,3.3,3.8,4.35,4.63],[44.86,3.12,3.36,3.86,4.4,4.69]],"2":[[22.0,0.32,0.36,0.46,0.58,0.66],[23.0,0.37,0.41,0.53,0.67,0.76],[24.0,0.42,0.47,0.6,0.77,0.87],[25.0,0.48,0.54,0.69,0.88,0.99],[26.0,0.55,0.61,0.78,1.01,1.13],[27.0,0.62,0.7,0.89,1.14,1.28],[28.0,0.7,0.79,1.01,1.3,1.46],[29.0,0.8,0.9,1.15,1.47,1.65],[30.0,0.9,1.01,1.3,1.66,1.86],[31.0,1.02,1.14,1.46,1.87,2.1],[32.0,1.14,1.28,1.64,2.11,2.37],[33.0,1.2,1.41,1.85,2.34,2.6],[34.0,1.46,1.68,2.13,2.63,2.89],[35.0,1.7,1.92,2.38,2.89,3.15],[36.0,1.92,2.14,2.6,3.12,3.39],[37.0,2.11,2.33,2.8,3.32,3.6],[38.0,2.28,2.5,2.97,3.5,3.78],[39.0,2.42,2.65,3.13,3.66,3.94],[40.0,2.55,2.78,3.26,3.8,4.08],[41.0,2.65,2.89,3.37,3.92,4.2],[42.0,2.74,2.98,3.46,4.02,4.3],[43.0,2.81,3.05,3.54,4.09,4.38],[44.0,2.86,3.1,3.6,4.15,4.45],[44.86,2.89,3.13,3.63,4.19,4.49]]},"lfga":{"1":[[22.0,24.79,26.34,29.67,33.01,34.56],[23.0,26.06,27.61,30.94,34.28,35.83],[24.0,27.33,28.88,32.21,35.55,37.1],[25.0,28.6,30.15,33.48,36.82,38.37],[26.0,29.87,31.42,34.75,38.09,39.64],[27.0,31.14,32.69,36.02,39.36,40.91],[28.0,32.41,33.96,37.29,40.63,42.18],[29.0,33.68,35.23,38.56,41.9,43.45],[30.0,34.95,36.5,39.83,43.17,44.72],[31.0,36.22,37.77,41.1,44.44,45.99],[32.0,37.49,39.04,42.37,45.71,47.26],[33.0,39.69,41.09,43.81,46.55,47.97],[34.0,41.05,42.38,44.98,47.59,48.94],[35.0,42.26,43.54,46.03,48.53,49.82],[36.0,43.36,44.58,46.97,49.38,50.62],[37.0,44.34,45.52,47.82,50.14,51.34],[38.0,45.22,46.37,48.59,50.83,51.99],[39.0,46.02,47.13,49.29,51.46,52.59],[40.0,46.75,47.83,49.92,52.03,53.13],[41.0,47.41,48.46,50.5,52.56,53.62],[42.0,48.01,49.04,51.03,53.03,54.07],[43.0,48.57,49.57,51.51,53.47,54.48],[44.0,49.1,50.07,51.97,53.89,54.87],[44.86,49.52,50.48,52.34,54.22,55.19]],"2":[[22.0,24.36,25.92,29.25,32.58,34.14],[23.0,25.63,27.19,30.52,33.85,35.41],[24.0,26.9,28.46,31.79,35.12,36.68],[25.0,28.17,29.73,33.06,36.39,37.95],[26.0,29.44,31.0,34.33,37.66,39.22],[27.0,30.71,32.27,35.6,38.93,40.49],[28.0,31.98,33.54,36.87,40.2,41.76],[29.0,33.25,34.81,38.14,41.47,43.03],[30.0,34.52,36.08,39.41,42.74,44.3],[31.0,35.79,37.35,40.68,44.01,45.57],[32.0,37.06,38.62,41.95,45.28,46.84],[33.0,39.79,41.01,43.4,45.7,46.86],[34.0,41.04,42.22,44.55,46.79,47.92],[35.0,42.14,43.3,45.57,47.76,48.86],[36.0,43.13,44.26,46.48,48.62,49.69],[37.0,44.01,45.11,47.29,49.39,50.44],[38.0,44.79,45.88,48.01,50.07,51.1],[39.0,45.49,46.56,48.65,50.68,51.69],[40.0,46.12,47.17,49.23,51.23,52.22],[41.0,46.68,47.72,49.75,51.72,52.7],[42.0,47.19,48.21,50.22,52.15,53.12],[43.0,47.67,48.67,50.65,52.56,53.52],[44.0,48.11,49.1,51.06,52.94,53.89],[44.86,48.47,49.45,51.38,53.25,54.18]]},"hcfga":{"1":[[22.0,17.63,18.57,20.57,22.57,23.5],[23.0,18.52,19.45,21.45,23.45,24.39],[24.0,19.41,20.34,22.34,24.34,25.28],[25.0,20.29,21.23,23.23,25.23,26.16],[26.0,21.18,22.12,24.12,26.12,27.05],[27.0,22.07,23.01,25.0,27.0,27.94],[28.0,22.96,23.89,25.89,27.89,28.83],[29.0,23.85,24.78,26.78,28.78,29.71],[30.0,24.73,25.67,27.67,29.67,30.6],[31.0,25.62,26.56,28.55,30.55,31.49],[32.0,26.51,27.44,29.44,31.44,32.38],[33.0,28.25,29.11,30.88,32.71,33.62],[34.0,28.93,29.76,31.47,33.23,34.11],[35.0,29.56,30.37,32.02,33.73,34.58],[36.0,30.15,30.93,32.53,34.19,35.02],[37.0,30.69,31.46,33.02,34.63,35.43],[38.0,31.21,31.95,33.47,35.04,35.83],[39.0,31.69,32.42,33.9,35.44,36.2],[40.0,32.15,32.86,34.31,35.81,36.56],[41.0,32.58,33.28,34.7,36.17,36.91],[42.0,32.99,33.68,35.07,36.52,37.24],[43.0,33.38,34.06,35.43,36.85,37.56],[44.0,33.76,34.42,35.77,37.16,37.86],[44.86,34.07,34.72,36.05,37.42,38.11]],"2":[[22.0,17.38,18.32,20.31,22.31,23.25],[23.0,18.27,19.2,21.2,23.2,24.14],[24.0,19.16,20.09,22.09,24.09,25.02],[25.0,20.04,20.98,22.98,24.98,25.91],[26.0,20.93,21.87,23.87,25.86,26.8],[27.0,21.82,22.75,24.75,26.75,27.69],[28.0,22.71,23.64,25.64,27.64,28.57],[29.0,23.59,24.53,26.53,28.53,29.46],[30.0,24.48,25.42,27.42,29.41,30.35],[31.0,25.37,26.3,28.3,30.3,31.24],[32.0,26.26,27.19,29.19,31.19,32.13],[33.0,27.92,28.76,30.46,32.24,33.14],[34.0,28.64,29.44,31.08,32.78,33.65],[35.0,29.28,30.06,31.64,33.28,34.12],[36.0,29.87,30.62,32.14,33.74,34.55],[37.0,30.4,31.13,32.61,34.15,34.94],[38.0,30.88,31.59,33.03,34.53,35.3],[39.0,31.32,32.01,33.41,34.88,35.62],[40.0,31.72,32.39,33.76,35.19,35.92],[41.0,32.08,32.74,34.08,35.48,36.19],[42.0,32.41,33.06,34.37,35.74,36.44],[43.0,32.72,33.35,34.64,35.98,36.67],[44.0,33.01,33.63,34.89,36.21,36.89],[44.86,33.24,33.85,35.1,36.4,37.06]]}};
+
+    function igPngMuSigma(pmaWeeks, sexNum, ac) {
+      const s = sexNum === 1 ? 1 : 0; // 1=male, 0=female
+      const x = pmaWeeks;
+      if (ac === 'wfa') {
+        return {
+          mu: 2.591277 - 0.01155 * Math.pow(x, 0.5) - 2201.705 * Math.pow(x, -2) + 0.0911639 * s,
+          sigma: 0.1470258 + 505.92394 / (x * x) - 140.0576 / (x * x) * Math.log(x),
+          isLog: true
+        };
+      }
+      if (ac === 'lfa') {
+        return {
+          mu: 4.136244 - 547.0018 * Math.pow(x, -2) + 0.0026066 * x + 0.0314961 * s,
+          sigma: 0.050489 + 310.44761 * Math.pow(x, -2) - 90.0742 * Math.pow(x, -2) * Math.log(x),
+          isLog: true
+        };
+      }
+      // hcfa (linear)
+      return {
+        mu: 55.53617 - 852.0059 / x + 0.7957903 * s,
+        sigma: 3.0582292 + 3910.05 / (x * x) - 180.5625 / x,
+        isLog: false
+      };
+    }
+
+    function igPngZ2Val(z, pmaWeeks, sexNum, ac) {
+      const c = igPngMuSigma(pmaWeeks, sexNum, ac);
+      const y = c.mu + z * c.sigma;
+      return c.isLog ? Math.exp(y) : y;
+    }
+
+    function igPngVal2Z(val, pmaWeeks, sexNum, ac) {
+      if (!val || val <= 0 || pmaWeeks < 27 || pmaWeeks > 64) return null;
+      const c = igPngMuSigma(pmaWeeks, sexNum, ac);
+      const y = c.isLog ? Math.log(val) : val;
+      return (y - c.mu) / c.sigma;
+    }
+
+    function classifyIGCentile(pct) {
+      if (pct === null || isNaN(pct)) return { label: 'Sin dato', short: '—', tone: 'slate' };
+      if (pct < 3) return { label: 'PEG severo (<P3)', short: 'PEG sev', tone: 'red' };
+      if (pct < 10) return { label: 'PEG (P3–P9.9)', short: 'PEG', tone: 'amber' };
+      if (pct <= 90) return { label: 'AEG (P10–P90)', short: 'AEG', tone: 'green' };
+      if (pct <= 97) return { label: 'GEG (P90.1–P97)', short: 'GEG', tone: 'amber' };
+      return { label: 'GEG severo (>P97)', short: 'GEG sev', tone: 'red' };
+    }
+
+    function interpIgNbsCentiles(ac, sexNum, gaWeeks) {
+      const tbl = IG_NBS[ac] && IG_NBS[ac][String(sexNum)];
+      if (!tbl || gaWeeks < 22 || gaWeeks > 44.86) return null;
+      if (gaWeeks <= tbl[0][0]) return tbl[0].slice(1);
+      if (gaWeeks >= tbl[tbl.length - 1][0]) return tbl[tbl.length - 1].slice(1);
+      for (let i = 0; i < tbl.length - 1; i++) {
+        const a = tbl[i], b = tbl[i + 1];
+        if (gaWeeks >= a[0] && gaWeeks <= b[0]) {
+          const t = (gaWeeks - a[0]) / (b[0] - a[0]);
+          return [1, 2, 3, 4, 5].map(k => a[k] + t * (b[k] - a[k]));
+        }
+      }
+      return null;
+    }
+
+    function estimatePctFromCentiles(val, c) {
+      // c = [P3, P10, P50, P90, P97]
+      if (!val || val <= 0 || !c) return null;
+      const ps = [3, 10, 50, 90, 97];
+      if (val <= c[0]) return Math.max(0.1, 3 * (val / c[0]));
+      if (val >= c[4]) return Math.min(99.9, 97 + 2.9 * Math.min(1, (val - c[4]) / Math.max(0.01, c[4] - c[3])));
+      for (let i = 0; i < 4; i++) {
+        if (val >= c[i] && val <= c[i + 1]) {
+          const frac = (val - c[i]) / Math.max(0.0001, c[i + 1] - c[i]);
+          return ps[i] + frac * (ps[i + 1] - ps[i]);
+        }
+      }
+      return 50;
+    }
+
+    function evaluatePretermIG(chronoDays, adjHeight) {
+      const ga = Number(state.gaWeeks) || 0;
+      const isPreterm = ga > 0 && ga < 37;
+      const pmaWeeks = ga > 0 ? ga + (chronoDays / 7) : null;
+      const inPngRange = isPreterm && pmaWeeks !== null && pmaWeeks >= 27 && pmaWeeks <= 64;
+      const inBirthRange = ga >= 22 && ga <= 44.86;
+      const useIgPrimary = isPreterm && pmaWeeks !== null && pmaWeeks < 40;
+
+      const postnatal = {};
+      if (inPngRange) {
+        const defs = [
+          { code: 'wfa', label: 'Peso', unit: 'kg', val: state.weight > 0 ? state.weight : null },
+          { code: 'lfa', label: 'Longitud', unit: 'cm', val: adjHeight > 0 ? adjHeight : null },
+          { code: 'hcfa', label: 'Perímetro Cefálico', unit: 'cm', val: state.hc > 0 ? state.hc : null }
+        ];
+        defs.forEach(d => {
+          const z = d.val !== null ? igPngVal2Z(d.val, pmaWeeks, state.sex, d.code) : null;
+          const pct = z !== null ? Math.max(0.1, Math.min(99.9, normalCDF(z) * 100)) : null;
+          postnatal[d.code] = {
+            code: d.code,
+            label: d.label,
+            unit: d.unit,
+            val: d.val,
+            z,
+            pct,
+            cls: classifyIGCentile(pct)
+          };
+        });
+      }
+
+      const birth = {};
+      if (inBirthRange) {
+        const bwKg = state.birthWeight > 0 ? state.birthWeight / 1000 : null;
+        const blCm = state.birthLength > 0 ? state.birthLength : null;
+        const cW = interpIgNbsCentiles('wfga', state.sex, ga);
+        const cL = interpIgNbsCentiles('lfga', state.sex, ga);
+        const pctW = bwKg !== null && cW ? estimatePctFromCentiles(bwKg, cW) : null;
+        const pctL = blCm !== null && cL ? estimatePctFromCentiles(blCm, cL) : null;
+        birth.wfga = { label: 'Peso al nacer', unit: 'kg', val: bwKg, centiles: cW, pct: pctW, cls: classifyIGCentile(pctW) };
+        birth.lfga = { label: 'Longitud al nacer', unit: 'cm', val: blCm, centiles: cL, pct: pctL, cls: classifyIGCentile(pctL) };
+      }
+
+      return { isPreterm, ga, pmaWeeks, inPngRange, inBirthRange, useIgPrimary, postnatal, birth };
+    }
+
+    function renderPretermTab(res) {
+      const ig = res.pretermIG;
+      if (!ig) return;
+      const modeEl = document.getElementById('preterm-chart-mode');
+      const indEl = document.getElementById('preterm-chart-indicator');
+      const banner = document.getElementById('preterm-status-banner');
+      const kpiGrid = document.getElementById('preterm-kpi-grid');
+      const birthTag = document.getElementById('preterm-birth-ga-tag');
+      const birthBody = document.getElementById('preterm-birth-tbody');
+      if (!modeEl || !indEl || !banner || !kpiGrid || !birthBody) return;
+
+      const mode = modeEl.value || 'png';
+      const ind = indEl.value || 'wfa';
+
+      // Status banner
+      if (ig.isPreterm && ig.useIgPrimary) {
+        banner.className = 'rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 leading-relaxed';
+        banner.innerHTML = `<strong>Indicación primaria INTERGROWTH-21st:</strong> Prematuro EG <strong>${ig.ga} sem</strong> con edad posmenstrual (EPM) de <strong>${ig.pmaWeeks.toFixed(1)} sem</strong> (&lt;40 sem EG corregida). Las curvas OMS aplican a partir de las 40 semanas de EG corregida.`;
+      } else if (ig.isPreterm && ig.inPngRange) {
+        banner.className = 'rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs text-teal-950 leading-relaxed';
+        banner.innerHTML = `<strong>Seguimiento longitudinal de prematuro:</strong> EG <strong>${ig.ga} sem</strong> · EPM actual <strong>${ig.pmaWeeks.toFixed(1)} sem</strong> (dentro del rango INTERGROWTH-21st postnatal 27–64 sem). Puedes comparar estos percentiles con las curvas OMS por edad corregida.`;
+      } else if (ig.isPreterm) {
+        banner.className = 'rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs text-slate-800 leading-relaxed';
+        banner.innerHTML = `Paciente prematuro (EG <strong>${ig.ga} sem</strong>), pero EPM actual <strong>${ig.pmaWeeks ? ig.pmaWeeks.toFixed(1) : '—'} sem</strong> está fuera del rango INTERGROWTH-21st postnatal (27–64 sem). Usa <strong>Curvas OMS</strong> con edad corregida hasta los 2 años (o evaluación al nacer en el selector superior).`;
+      } else {
+        banner.className = 'rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 leading-relaxed';
+        banner.innerHTML = `Paciente a término (EG <strong>${ig.ga || '—'} sem</strong>). Para recién nacidos a término puedes consultar el modo <strong>Nacimiento (22–44+6 sem EG)</strong> para clasificar PEG/AEG/GEG; para el seguimiento postnatal usa <strong>Curvas OMS</strong>.`;
+      }
+
+      // KPI cards (Postnatal if in range, else show birth reference hint)
+      const toneMap = {
+        green: 'border-emerald-200 bg-emerald-50/70 text-emerald-950',
+        amber: 'border-amber-200 bg-amber-50/70 text-amber-950',
+        red: 'border-rose-200 bg-rose-50/70 text-rose-950',
+        slate: 'border-slate-200 bg-slate-50 text-slate-700'
+      };
+      if (ig.inPngRange) {
+        kpiGrid.innerHTML = ['wfa', 'lfa', 'hcfa'].map(code => {
+          const d = ig.postnatal[code];
+          if (!d) return '';
+          const tc = toneMap[d.cls.tone] || toneMap.slate;
+          return `<div class="rounded-xl border p-3 ${tc}">
+            <div class="text-[11px] font-bold uppercase tracking-wider opacity-80">${d.label} (EPM ${ig.pmaWeeks.toFixed(1)}s)</div>
+            <div class="text-lg font-extrabold mt-0.5">${d.val !== null ? d.val.toFixed(d.code === 'wfa' ? 2 : 1) + ' ' + d.unit : 'Sin dato'}</div>
+            <div class="text-xs font-semibold mt-0.5">${d.pct !== null ? `P${d.pct.toFixed(1)} · Z ${d.z >= 0 ? '+' : ''}${d.z.toFixed(2)}` : 'Ingresa medida'}</div>
+            <div class="text-[11px] font-bold mt-1">${d.cls.label}</div>
+          </div>`;
+        }).join('');
+      } else {
+        kpiGrid.innerHTML = `<div class="col-span-1 sm:col-span-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">Los KPIs postnatales INTERGROWTH-21st se activan automáticamente para prematuros (EG &lt;37 sem) con EPM entre <strong>27 y 64 semanas</strong>.</div>`;
+      }
+
+      // Birth table
+      if (ig.inBirthRange) {
+        birthTag.textContent = `EG ${ig.ga} sem · ${state.sex === 1 ? 'Masculino' : 'Femenino'}`;
+        birthBody.innerHTML = ['wfga', 'lfga'].map(k => {
+          const b = ig.birth[k];
+          if (!b || !b.centiles) return '';
+          const c = b.centiles;
+          const badgeTone = b.cls.tone === 'red' ? 'bg-rose-100 text-rose-800' : b.cls.tone === 'amber' ? 'bg-amber-100 text-amber-800' : b.cls.tone === 'green' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600';
+          return `<tr>
+            <td class="py-1.5 pr-2 font-semibold text-slate-800">${b.label}</td>
+            <td class="py-1.5 px-2 font-bold text-slate-900">${b.val !== null ? b.val.toFixed(2) + ' ' + b.unit : '—'}</td>
+            <td class="py-1.5 px-1.5 font-mono text-slate-600">${c[0].toFixed(2)}</td>
+            <td class="py-1.5 px-1.5 font-mono text-slate-600">${c[1].toFixed(2)}</td>
+            <td class="py-1.5 px-1.5 font-mono font-bold text-teal-800">${c[2].toFixed(2)}</td>
+            <td class="py-1.5 px-1.5 font-mono text-slate-600">${c[3].toFixed(2)}</td>
+            <td class="py-1.5 px-1.5 font-mono text-slate-600">${c[4].toFixed(2)}</td>
+            <td class="py-1.5 pl-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeTone}">${b.pct !== null ? `P${b.pct.toFixed(0)} · ` : ''}${b.cls.short}</span></td>
+          </tr>`;
+        }).join('');
+      } else {
+        birthTag.textContent = 'Fuera de rango';
+        birthBody.innerHTML = `<tr><td colspan="8" class="py-2 text-slate-500">Ingresa una edad gestacional entre 22 y 44 semanas para evaluar el tamaño al nacer.</td></tr>`;
+      }
+
+      // Draw Canvas 2D chart
+      drawPretermChart(res, mode, ind);
+    }
+
+    function drawPretermChart(res, mode, ind) {
+      const canvas = document.getElementById('preterm-chart');
+      if (!canvas) return;
+      const parent = canvas.parentElement;
+      const w = Math.max(320, (parent && parent.clientWidth) ? parent.clientWidth : 640);
+      const h = 288;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      // Build curve series [x, p3, p10, p50, p90, p97]
+      let series = [];
+      let xMin = 27, xMax = 64, xTitle = 'Edad Posmenstrual (semanas)';
+      let yTitle = ind === 'wfa' ? 'Peso (kg)' : ind === 'lfa' ? 'Longitud (cm)' : 'Perímetro Cefálico (cm)';
+
+      if (mode === 'nbs') {
+        const map = { wfa: 'wfga', lfa: 'lfga', hcfa: 'hcfga' };
+        const rows = IG_NBS[map[ind]][String(state.sex)] || [];
+        series = rows.map(r => ({ x: r[0], p3: r[1], p10: r[2], p50: r[3], p90: r[4], p97: r[5] }));
+        xMin = 22; xMax = 45; xTitle = 'Edad Gestacional al Nacer (semanas)';
+      } else {
+        const Z = { p3: -1.88079, p10: -1.28155, p50: 0, p90: 1.28155, p97: 1.88079 };
+        for (let wk = 27; wk <= 64; wk += 1) {
+          series.push({
+            x: wk,
+            p3: igPngZ2Val(Z.p3, wk, state.sex, ind),
+            p10: igPngZ2Val(Z.p10, wk, state.sex, ind),
+            p50: igPngZ2Val(Z.p50, wk, state.sex, ind),
+            p90: igPngZ2Val(Z.p90, wk, state.sex, ind),
+            p97: igPngZ2Val(Z.p97, wk, state.sex, ind)
+          });
+        }
+      }
+      if (!series.length) return;
+
+      // Determine patient points
+      const ig = res.pretermIG;
+      const curY = ind === 'wfa' ? (state.weight > 0 ? state.weight : null)
+                 : ind === 'lfa' ? (res.adjHeight > 0 ? res.adjHeight : null)
+                 : (state.hc > 0 ? state.hc : null);
+      const curX = mode === 'png' ? (ig && ig.pmaWeeks !== null ? ig.pmaWeeks : null)
+                                  : (ig && ig.ga ? ig.ga : null);
+      const birthY = ind === 'wfa' ? (state.birthWeight > 0 ? state.birthWeight / 1000 : null)
+                   : ind === 'lfa' ? (state.birthLength > 0 ? state.birthLength : null)
+                   : null;
+      const birthX = (ig && ig.ga >= xMin && ig.ga <= xMax) ? ig.ga : null;
+
+      let yMin = Infinity, yMax = -Infinity;
+      series.forEach(s => { yMin = Math.min(yMin, s.p3); yMax = Math.max(yMax, s.p97); });
+      if (mode === 'png' && curX !== null && curX >= xMin && curX <= xMax && curY !== null) {
+        yMin = Math.min(yMin, curY); yMax = Math.max(yMax, curY);
+      }
+      if (birthX !== null && birthY !== null) {
+        yMin = Math.min(yMin, birthY); yMax = Math.max(yMax, birthY);
+      }
+      const yPad = (yMax - yMin) * 0.08;
+      yMin = Math.max(0, yMin - yPad);
+      yMax = yMax + yPad;
+
+      const m = { top: 18, right: 20, bottom: 40, left: 48 };
+      const pw = w - m.left - m.right;
+      const ph = h - m.top - m.bottom;
+      const px = x => m.left + ((x - xMin) / (xMax - xMin)) * pw;
+      const py = y => m.top + ph - ((y - yMin) / (yMax - yMin)) * ph;
+
+      // Grid
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillStyle = '#475569';
+      const ySteps = 5;
+      for (let i = 0; i <= ySteps; i++) {
+        const val = yMin + (i / ySteps) * (yMax - yMin);
+        const yy = py(val);
+        ctx.beginPath(); ctx.moveTo(m.left, yy); ctx.lineTo(w - m.right, yy); ctx.stroke();
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(val.toFixed(ind === 'wfa' ? 1 : 0), m.left - 6, yy);
+      }
+      const xStep = mode === 'png' ? 5 : 2;
+      for (let xv = Math.ceil(xMin / xStep) * xStep; xv <= xMax; xv += xStep) {
+        const xx = px(xv);
+        ctx.beginPath(); ctx.moveTo(xx, m.top); ctx.lineTo(xx, h - m.bottom); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText(String(xv), xx, h - m.bottom + 5);
+      }
+
+      // Shaded AEG band (P10 - P90)
+      ctx.beginPath();
+      series.forEach((s, i) => i === 0 ? ctx.moveTo(px(s.x), py(s.p90)) : ctx.lineTo(px(s.x), py(s.p90)));
+      for (let i = series.length - 1; i >= 0; i--) ctx.lineTo(px(series[i].x), py(series[i].p10));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      ctx.fill();
+
+      // Helper to stroke percentile line
+      const drawLine = (key, color, width, dash) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath();
+        series.forEach((s, i) => i === 0 ? ctx.moveTo(px(s.x), py(s[key])) : ctx.lineTo(px(s.x), py(s[key])));
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawLine('p97', '#e11d48', 1.2, [4, 3]);
+      drawLine('p90', '#d97706', 1.4, [3, 2]);
+      drawLine('p50', '#0f766e', 2.4, null);
+      drawLine('p10', '#d97706', 1.4, [3, 2]);
+      drawLine('p3', '#e11d48', 1.2, [4, 3]);
+
+      // Axis labels
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText(xTitle, m.left + pw / 2, h - 4);
+      ctx.save();
+      ctx.translate(12, m.top + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(yTitle, 0, 0);
+      ctx.restore();
+
+      // Plot connecting line if both birth and current are inside png mode
+      if (mode === 'png' && birthX !== null && birthY !== null && curX !== null && curX >= xMin && curX <= xMax && curY !== null && curX > birthX) {
+        ctx.save();
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(px(birthX), py(birthY));
+        ctx.lineTo(px(curX), py(curY));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Plot birth diamond
+      if (birthX !== null && birthY !== null) {
+        const bx = px(birthX), by = py(birthY);
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#4f46e5';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-5, -5, 10, 10);
+        ctx.strokeRect(-5, -5, 10, 10);
+        ctx.restore();
+      }
+
+      // Plot current point (only in postnatal mode)
+      if (mode === 'png' && curX !== null && curX >= xMin && curX <= xMax && curY !== null) {
+        const cx = px(curX), cy = py(curY);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#e11d48';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = '#881337';
+        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.textAlign = curX > (xMin + xMax) / 2 ? 'right' : 'left';
+        ctx.textBaseline = 'bottom';
+        const dx = curX > (xMin + xMax) / 2 ? -8 : 8;
+        ctx.fillText(`${curY.toFixed(ind === 'wfa' ? 2 : 1)} (${curX.toFixed(1)}s)`, cx + dx, cy - 4);
+      }
+    }
+
+    function buildGlobalDiagnosis(indicators, isUnder5, evalMonths, corrDays, canCorrect, pretermIG) {
       const byCode = Object.fromEntries(indicators.map(i => [i.code, i]));
       const wfhZ = byCode.wfh?.z ?? null;
       const hfaZ = byCode.hfa?.z ?? null;
@@ -3444,8 +4046,31 @@
       const hcaZ = byCode.hca?.z ?? null;
 
       const alerts = [];
-      if (canCorrect && corrDays < 0) {
-        alerts.push({ text: 'Prematuro aún <40 sem EG corregida: usar curvas Fenton / Intergrowth-21st', tone: 'amber' });
+      if (pretermIG && pretermIG.isPreterm && pretermIG.inPngRange) {
+        const w = pretermIG.postnatal.wfa;
+        const l = pretermIG.postnatal.lfa;
+        const pc = pretermIG.postnatal.hcfa;
+        const parts = [];
+        if (w && w.pct !== null) parts.push(`Peso P${w.pct.toFixed(0)} (${w.cls.short})`);
+        if (l && l.pct !== null) parts.push(`Long P${l.pct.toFixed(0)} (${l.cls.short})`);
+        if (pc && pc.pct !== null) parts.push(`PC P${pc.pct.toFixed(0)} (${pc.cls.short})`);
+        const isPrimary = pretermIG.useIgPrimary;
+        const anyAbn = [w, l, pc].some(x => x && x.pct !== null && (x.pct < 10 || x.pct > 90));
+        if (parts.length) {
+          alerts.push({
+            text: `INTERGROWTH-21st (EPM ${pretermIG.pmaWeeks.toFixed(1)}s${isPrimary ? ' · Estándar primario' : ''}): ${parts.join(' · ')}`,
+            tone: anyAbn ? 'amber' : 'teal'
+          });
+        }
+      } else if (canCorrect && corrDays < 0) {
+        alerts.push({ text: 'Prematuro aún <40 sem EG corregida: usar curvas INTERGROWTH-21st (pestaña Curvas Pretérmino)', tone: 'amber' });
+      }
+      if (pretermIG && pretermIG.isPreterm && pretermIG.inBirthRange && pretermIG.birth.wfga && pretermIG.birth.wfga.pct !== null) {
+        const bw = pretermIG.birth.wfga;
+        alerts.push({
+          text: `Al nacer (EG ${pretermIG.ga}s): Peso P${bw.pct.toFixed(0)} — ${bw.cls.label}`,
+          tone: bw.cls.tone === 'red' ? 'red' : bw.cls.tone === 'amber' ? 'amber' : 'teal'
+        });
       }
       if (state.muac && evalMonths >= 6 && evalMonths < 60) {
         if (state.muac < 11.5) alerts.push({ text: `MUAC ${state.muac} cm (<11.5 cm): Riesgo alto mortalidad`, tone: 'rose' });
@@ -3710,6 +4335,127 @@
 
       // KPIs
       const ageStr = `${res.chronoAge.yrs}a ${res.chronoAge.mos}m ${res.chronoAge.remDays}d`;
+
+
+      // Render integrated Prematurity & Corrected Age panel inside Card 3 (Edad gestacional)
+      const gaWrap = document.getElementById('ga-preterm-summary');
+      const gaBadge = document.getElementById('ga-preterm-badge');
+      const gaChrono = document.getElementById('ga-val-chrono');
+      const gaPrem = document.getElementById('ga-val-prem');
+      const gaCorr = document.getElementById('ga-val-corr');
+      const gaNote = document.getElementById('ga-preterm-note');
+      if (gaWrap && gaBadge && gaChrono && gaPrem && gaCorr && gaNote) {
+        const premWeeks = res.isPreterm ? (40 - state.gaWeeks) : 0;
+        gaChrono.textContent = `${res.chronoAge.yrs}a ${res.chronoAge.mos}m ${res.chronoAge.remDays}d (${res.chronoAge.totalMonths.toFixed(1)} m)`;
+        if (res.isPreterm) {
+          gaWrap.className = 'rounded-xl border border-amber-300 bg-amber-50/70 p-3 text-xs space-y-1.5';
+          gaBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
+          gaBadge.textContent = `Pretérmino (${state.gaWeeks} sem)`;
+          gaPrem.textContent = `${premWeeks} sem (${res.corrOffsetDays} días)`;
+          if (res.canCorrect) {
+            if (res.corrDays < 0) {
+              const egSem = Math.floor(state.gaWeeks + res.chronoDays / 7);
+              const egDia = res.chronoDays % 7;
+              gaCorr.textContent = `EG ${egSem}s + ${egDia}d (<40 sem)`;
+              gaNote.textContent = 'Aún no alcanza las 40 semanas de edad postmenstrual: usar curvas Fenton / Intergrowth-21st antes de aplicar OMS 2006.';
+            } else {
+              const ca = formatAge(res.corrDays);
+              gaCorr.textContent = `${ca.yrs}a ${ca.mos}m ${ca.remDays}d (${ca.totalMonths.toFixed(1)} m)`;
+              gaNote.textContent = state.useCorrected
+                ? `Factor de corrección activo (-${res.corrOffsetDays} días). Las tablas OMS y gráficas se calculan con la edad corregida.`
+                : `Mostrando tablas OMS con edad cronológica. Active "Usar edad corregida" para aplicar el factor de -${res.corrOffsetDays} días.`;
+            }
+          } else {
+            gaCorr.textContent = 'No requerida (≥24 m)';
+            gaNote.textContent = `Antecedente de ${premWeeks} semanas de prematuridad, pero al tener ≥24 meses cronológicos la OMS indica evaluar con edad cronológica.`;
+          }
+        } else {
+          gaWrap.className = 'rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5';
+          gaBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-900';
+          gaBadge.textContent = `A término (${state.gaWeeks} sem)`;
+          gaPrem.textContent = '0 sem (a término)';
+          gaCorr.textContent = 'No aplica';
+          gaNote.textContent = 'Recién nacido a término (≥37 sem): no requiere corrección de edad en las tablas OMS.';
+        }
+      }
+
+      // Render Preterm Comparison Table Card (Chronological vs Corrected Z-scores)
+      const cmpCard = document.getElementById('preterm-compare-card');
+      const cmpOff = document.getElementById('preterm-compare-offset');
+      const cmpAges = document.getElementById('preterm-compare-ages');
+      const cmpBody = document.getElementById('preterm-compare-tbody');
+      if (cmpCard && cmpOff && cmpAges && cmpBody) {
+        if (res.canCorrect && res.corrDays >= 0 && res.pretermComparison && res.pretermComparison.length > 0) {
+          const ca = formatAge(res.corrDays);
+          cmpCard.classList.remove('hidden');
+          cmpOff.textContent = `Prematuridad: ${40 - state.gaWeeks} sem (−${res.corrOffsetDays} días)`;
+          cmpAges.innerHTML = `<strong>Edad cronológica:</strong> ${res.chronoAge.yrs}a ${res.chronoAge.mos}m ${res.chronoAge.remDays}d (${res.chronoDays} d) &nbsp;|&nbsp; <strong>Edad corregida:</strong> ${ca.yrs}a ${ca.mos}m ${ca.remDays}d (${res.corrDays} d) &nbsp;|&nbsp; <strong>Evaluación activa:</strong> ${state.useCorrected ? 'Edad corregida' : 'Edad cronológica'}`;
+          cmpBody.innerHTML = res.pretermComparison.map(row => `
+            <tr class="${row.changed ? 'bg-amber-100/60' : ''}">
+              <td class="py-1.5 pr-3 font-semibold text-slate-900">${row.name}</td>
+              <td class="py-1.5 px-2 font-mono text-slate-700">${row.zCh !== null ? (row.zCh >= 0 ? '+' : '') + row.zCh.toFixed(2) : '—'}</td>
+              <td class="py-1.5 px-2 font-mono font-bold text-teal-900">${row.zCo !== null ? (row.zCo >= 0 ? '+' : '') + row.zCo.toFixed(2) : '—'}</td>
+              <td class="py-1.5 px-2 font-mono font-semibold text-amber-900">${row.delta !== null ? (row.delta >= 0 ? '+' : '') + row.delta.toFixed(2) : '—'}</td>
+              <td class="py-1.5 pl-2 text-[11px]">${row.changed ? `<span class="font-bold text-rose-800">${row.clsCh} → ${row.clsCo}</span>` : `<span class="text-slate-600">Sin cambio (${row.clsCo})</span>`}</td>
+            </tr>
+          `).join('');
+        } else {
+          cmpCard.classList.add('hidden');
+        }
+      }
+      // INTERGROWTH-21st summary strip inside Preterm card
+      const igStrip = document.getElementById('preterm-ig-summary-strip');
+      const igStripTxt = document.getElementById('preterm-ig-summary-text');
+      if (igStrip && igStripTxt && res.pretermIG) {
+        const ig = res.pretermIG;
+        if (ig.isPreterm && ig.inPngRange) {
+          const w = ig.postnatal.wfa, l = ig.postnatal.lfa, pc = ig.postnatal.hcfa;
+          const items = [];
+          if (w && w.pct !== null) items.push(`<strong>Peso:</strong> P${w.pct.toFixed(1)} (Z ${w.z >= 0 ? '+' : ''}${w.z.toFixed(2)}, ${w.cls.short})`);
+          if (l && l.pct !== null) items.push(`<strong>Long:</strong> P${l.pct.toFixed(1)} (${l.cls.short})`);
+          if (pc && pc.pct !== null) items.push(`<strong>PC:</strong> P${pc.pct.toFixed(1)} (${pc.cls.short})`);
+          igStripTxt.innerHTML = `<span class="font-bold text-teal-900">INTERGROWTH-21st (EPM ${ig.pmaWeeks.toFixed(1)} sem):</span> ` + (items.length ? items.join(' · ') : 'Ingresa peso, longitud o PC para ver percentiles.');
+          igStrip.classList.remove('hidden');
+        } else {
+          igStrip.classList.add('hidden');
+        }
+      }
+      renderPretermTab(res);
+      // Live Age Result Box (for "Por fechas" and Preterm corrected age)
+      const ageCalcBox = document.getElementById('age-calc-result');
+      const ageCalcChrono = document.getElementById('age-calc-chrono');
+      const ageCalcSub = document.getElementById('age-calc-sub');
+      const ageCalcPreterm = document.getElementById('age-calc-preterm');
+      if (ageCalcBox && ageCalcChrono && ageCalcSub && ageCalcPreterm) {
+        const isPretermNow = state.gaWeeks > 0 && state.gaWeeks < 37;
+        const showAgeBox = state.ageMode === 'dates' || isPretermNow;
+        ageCalcBox.classList.toggle('hidden', !showAgeBox);
+        if (state.ageMode === 'dates' && !state.dob) {
+          ageCalcChrono.textContent = 'Ingresa fecha de nacimiento';
+          ageCalcSub.textContent = '';
+          ageCalcPreterm.classList.add('hidden');
+        } else {
+          ageCalcChrono.textContent = `${res.chronoAge.yrs}a ${res.chronoAge.mos}m ${res.chronoAge.remDays}d`;
+          ageCalcSub.textContent = `${res.chronoAge.totalMonths.toFixed(1)} meses · ${res.chronoDays} días`;
+          if (isPretermNow && res.canCorrect) {
+            const corrRawDays = res.chronoDays - (40 - state.gaWeeks) * 7;
+            if (corrRawDays < 0) {
+              const egCorrSem = Math.floor(state.gaWeeks + res.chronoDays / 7);
+              const egCorrDias = res.chronoDays % 7;
+              ageCalcPreterm.innerHTML = `Pretérmino (${state.gaWeeks} sem): <strong>EG corregida ${egCorrSem} sem + ${egCorrDias} días</strong> (aún &lt;40 sem; usar curvas Fenton / Intergrowth-21st).`;
+            } else {
+              const ca = formatAge(corrRawDays);
+              ageCalcPreterm.innerHTML = `Pretérmino (${state.gaWeeks} sem) · <strong>Edad corregida: ${ca.yrs}a ${ca.mos}m ${ca.remDays}d</strong> (${ca.totalMonths.toFixed(1)} meses · ${ca.totalDays} d) — ${state.useCorrected ? 'activa en cálculos' : 'inactiva'}.`;
+            }
+            ageCalcPreterm.classList.remove('hidden');
+          } else if (isPretermNow) {
+            ageCalcPreterm.innerHTML = `Antecedente pretérmino (${state.gaWeeks} sem): &ge;24 meses cronológicos, ya se evalúa por edad cronológica.`;
+            ageCalcPreterm.classList.remove('hidden');
+          } else {
+            ageCalcPreterm.classList.add('hidden');
+          }
+        }
+      }
       document.getElementById('kpi-age').textContent = ageStr;
       document.getElementById('kpi-age-sub').textContent = res.canCorrect && state.useCorrected
         ? `Corregida: ${res.evalAge.yrs}a ${res.evalAge.mos}m ${res.evalAge.remDays}d`
@@ -4530,6 +5276,10 @@
           (state.hc ? ` | PC ${state.hc} cm` : '') + (state.muac ? ` | MUAC ${state.muac} cm` : ''),
         `Indicadores:`,
         ...r.indicators.map(i => `  - ${i.name}: Z = ${i.z !== null ? i.z.toFixed(2) : 'N/A'} (${i.cls.label})`),
+        ...(r.isPreterm ? [`Prematuridad: EG ${state.gaWeeks} sem (${40 - state.gaWeeks} sem prematuridad / -${r.corrOffsetDays} d). Edad cronológica ${r.chronoAge.yrs}a ${r.chronoAge.mos}m ${r.chronoAge.remDays}d` + (r.canCorrect && r.corrDays >= 0 ? ` vs. Edad corregida ${formatAge(r.corrDays).yrs}a ${formatAge(r.corrDays).mos}m ${formatAge(r.corrDays).remDays}d.` : `.`)] : []),
+        ...(r.pretermComparison && r.pretermComparison.length ? [`Comparación Z (Cronológica → Corregida): ` + r.pretermComparison.map(x => `${x.name} ${x.zCh !== null ? x.zCh.toFixed(2) : 'N/A'} → ${x.zCo !== null ? x.zCo.toFixed(2) : 'N/A'}${x.changed ? ' (' + x.clsCh + ' → ' + x.clsCo + ')' : ''}`).join(' | ')] : []),
+        ...(r.pretermIG && r.pretermIG.isPreterm && r.pretermIG.inPngRange ? [`INTERGROWTH-21st Postnatal (EPM ${r.pretermIG.pmaWeeks.toFixed(1)} sem): ` + ['wfa','lfa','hcfa'].map(k => { const d = r.pretermIG.postnatal[k]; return d && d.pct !== null ? `${d.label} P${d.pct.toFixed(1)} (Z ${d.z >= 0 ? '+' : ''}${d.z.toFixed(2)}, ${d.cls.short})` : null; }).filter(Boolean).join(' | ')] : []),
+        ...(r.pretermIG && r.pretermIG.isPreterm && r.pretermIG.inBirthRange && r.pretermIG.birth.wfga && r.pretermIG.birth.wfga.pct !== null ? [`INTERGROWTH-21st Nacimiento (EG ${r.pretermIG.ga} sem): Peso P${r.pretermIG.birth.wfga.pct.toFixed(0)} (${r.pretermIG.birth.wfga.cls.label})` + (r.pretermIG.birth.lfga && r.pretermIG.birth.lfga.pct !== null ? ` | Longitud P${r.pretermIG.birth.lfga.pct.toFixed(0)} (${r.pretermIG.birth.lfga.cls.short})` : '')] : []),
         `Diagnóstico nutricional global: ${r.globalDx.title}.`,
         `Diagnóstico sindromático sugerido: ${(r.syndromes || []).map(x => x.label).join(' | ')}`,
         ...(r.asthmaEval ? [`Asma (Pulmonary Score ${r.asthmaEval.total}/9 - ${r.asthmaEval.sev}): ${r.asthmaEval.tx} | ${r.asthmaEval.rx}`] : []),
@@ -4653,10 +5403,213 @@
       render();
     }
 
+
+
+    let lastClearedSnapshot = null;
+    const BACKUP_KEY = 'pediatria_co_undo_backup_v1';
+
+    function saveBackupSnapshot() {
+      try {
+        const inputs = {};
+        document.querySelectorAll('input, select, textarea').forEach(el => {
+          if (!el.id) return;
+          inputs[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+        });
+        lastClearedSnapshot = {
+          state: JSON.parse(JSON.stringify(state)),
+          inputs
+        };
+        try { localStorage.setItem(BACKUP_KEY, JSON.stringify(lastClearedSnapshot)); } catch (_) {}
+      } catch (_) {}
+      updateUndoButton();
+    }
+
+    function loadBackupSnapshot() {
+      if (lastClearedSnapshot) return lastClearedSnapshot;
+      try {
+        const raw = localStorage.getItem(BACKUP_KEY);
+        if (raw) lastClearedSnapshot = JSON.parse(raw);
+      } catch (_) {}
+      return lastClearedSnapshot;
+    }
+
+    function updateUndoButton() {
+      const btn = document.getElementById('btn-undo-clear');
+      if (!btn) return;
+      const hasBk = !!loadBackupSnapshot();
+      btn.disabled = !hasBk;
+      btn.className = hasBk
+        ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-400 bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold transition shadow-sm'
+        : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 text-xs font-semibold transition cursor-not-allowed';
+    }
+
+    function restoreClearedFields() {
+      const snap = loadBackupSnapshot();
+      if (!snap || !snap.state) {
+        showToast('No hay datos previos para recuperar');
+        return;
+      }
+      Object.assign(state, JSON.parse(JSON.stringify(snap.state)));
+      // Restore age mode panel visibility
+      if (state.ageMode === 'dates') {
+        document.getElementById('panel-age-dates').classList.remove('hidden');
+        document.getElementById('panel-age-direct').classList.add('hidden');
+        document.getElementById('mode-dates').className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-teal-800 shadow-sm';
+        document.getElementById('mode-direct').className = 'px-2.5 py-1 rounded-md font-semibold text-slate-600';
+      } else {
+        document.getElementById('panel-age-direct').classList.remove('hidden');
+        document.getElementById('panel-age-dates').classList.add('hidden');
+        document.getElementById('mode-direct').className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-teal-800 shadow-sm';
+        document.getElementById('mode-dates').className = 'px-2.5 py-1 rounded-md font-semibold text-slate-600';
+      }
+      applyStateToInputs();
+      if (snap.inputs) {
+        Object.entries(snap.inputs).forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (el.type === 'checkbox') el.checked = !!val;
+          else el.value = val;
+        });
+      }
+      render();
+      showToast('Datos recuperados correctamente');
+    }
+
+    function clearAllFields() {
+      saveBackupSnapshot();
+      // Reset entire state to clean/empty defaults for a brand-new patient
+      Object.assign(state, {
+        ageMode: 'direct',
+        years: 0,
+        months: 0,
+        days: 0,
+        dob: '',
+        visitDate: '',
+        weight: 0,
+        height: 0,
+        hc: 0,
+        muac: null,
+        measurePos: 'auto',
+        appetite: 'na',
+        edema: false,
+        emaciation: false,
+        gaWeeks: 39,
+        birthWeight: 0,
+        birthLength: 0,
+        deliveryMode: 'Vaginal',
+        feedingType: 'Dieta familiar / escolar',
+        apgarLevel: '8-10',
+        perinatalRisk: 'Sin complicaciones',
+        menarcheStatus: 'no',
+        menarcheAge: 11.5,
+        menstrualCycles: 'Regulares',
+        menstrualChars: 'Normal',
+        diarrheaType: 'none',
+        hydrationStatus: 'none',
+        feverStatus: 'none',
+        dysentery: false,
+        anemiaClinical: false,
+        vsTemp: 0,
+        vsHr: 0,
+        vsRr: 0,
+        vsSbp: null,
+        vsDbp: null,
+        vsSpo2: 0,
+        hasCoughResp: false,
+        respTiraje: false,
+        respEstridor: false,
+        respSibilancias: false,
+        respSibRec: false,
+        respAleteo: false,
+        respApneaIncap: false,
+        auscCrep: false,
+        auscRonc: false,
+        auscMvDec: false,
+        auscTub: false,
+        hasTonsillitis: false,
+        tonFever: false,
+        tonNocough: false,
+        tonNodes: false,
+        tonExudate: false,
+        suspAsthma: false,
+        psFr: 0,
+        psSib: 0,
+        psEcm: 0,
+        suspCrup: false,
+        wsEstridor: 0,
+        wsTiraje: 0,
+        wsAire: 0,
+        wsCianosis: 0,
+        wsConc: 0,
+        suspPneumonia: false,
+        pneuAtypical: false,
+        pneuFail48: false,
+        hasEndemic: false,
+        endSMalaria: false,
+        endSDengue: false,
+        endSChik: false,
+        endSZika: false,
+        endSYf: false,
+        dengueClass: 'none',
+        malariaType: 'none',
+        yfVax: 'na',
+        chikClass: 'none',
+        zikaClass: 'none',
+        endemicAlarm: false,
+        evalTanner: false,
+        tannerPrimary: 1,
+        tannerPubic: 1,
+        dhEstado: 0,
+        dhOjos: 0,
+        dhSed: 0,
+        dhPliegue: 0,
+        suspTb: false,
+        oralHealth: 'healthy',
+        motherHeight: 0,
+        fatherHeight: 0,
+        history: [],
+        useCorrected: true,
+        vaccinesChecked: {}
+      });
+
+      // Apply state to controls first, then blank out all numeric, date & text inputs
+      applyStateToInputs();
+      const blankIds = [
+        'age-years', 'age-months', 'age-days', 'dob', 'visit-date',
+        'weight', 'height', 'hc', 'muac',
+        'ga-weeks', 'birth-weight', 'birth-length', 'menarche-age',
+        'vs-temp', 'vs-hr', 'vs-rr', 'vs-sbp', 'vs-dbp', 'vs-spo2',
+        'mother-height', 'father-height',
+        'hist-age-m', 'hist-weight', 'hist-height', 'hist-hc',
+        'qr-import-text', 'email-to', 'email-subject', 'email-body'
+      ];
+      blankIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+
+      // Clear all dynamic checkboxes (including PAI vaccines list)
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        if (cb.id !== 'high-altitude' && cb.id !== 'email-include-parents') {
+          cb.checked = false;
+        }
+      });
+
+      // Strip any QR hash from URL so reloads start clean
+      if (window.location.hash && window.location.hash.includes('#d=')) {
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
+      }
+
+      render();
+      showToast('Todo borrado — listo para un paciente nuevo');
+    }
+
     function applyStateToInputs() {
       document.getElementById('age-years').value = state.years;
       document.getElementById('age-months').value = state.months;
       document.getElementById('age-days').value = state.days;
+      document.getElementById('dob').value = state.dob || '';
+      document.getElementById('visit-date').value = state.visitDate || '';
       document.getElementById('weight').value = state.weight;
       document.getElementById('height').value = state.height;
       document.getElementById('hc').value = state.hc || '';
@@ -4786,6 +5739,15 @@
 
       document.getElementById('mode-dates').addEventListener('click', () => {
         state.ageMode = 'dates';
+        const vdEl = document.getElementById('visit-date');
+        if (vdEl && !vdEl.value) {
+          const today = new Date();
+          const yyyy = today.getFullYear();
+          const mm = String(today.getMonth() + 1).padStart(2, '0');
+          const dd = String(today.getDate()).padStart(2, '0');
+          vdEl.value = `${yyyy}-${mm}-${dd}`;
+          state.visitDate = vdEl.value;
+        }
         document.getElementById('panel-age-dates').classList.remove('hidden');
         document.getElementById('panel-age-direct').classList.add('hidden');
         document.getElementById('mode-dates').className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-teal-800 shadow-sm';
@@ -4810,12 +5772,28 @@
           state.activeTab = btn.dataset.tab;
           document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
-          ['indicators', 'charts', 'highlights', 'neuro', 'labs'].forEach(t => {
-            document.getElementById('tab-' + t).classList.toggle('hidden', t !== state.activeTab);
+          ['indicators', 'charts', 'preterm', 'highlights', 'neuro', 'labs', 'parents'].forEach(t => {
+            const el = document.getElementById('tab-' + t);
+            if (el) el.classList.toggle('hidden', t !== state.activeTab);
           });
           if (state.activeTab === 'charts' && lastResult) renderCharts(lastResult);
+          if (state.activeTab === 'preterm' && lastResult) renderPretermTab(lastResult);
         });
       });
+
+      ['preterm-chart-mode', 'preterm-chart-indicator'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', () => { if (lastResult) renderPretermTab(lastResult); });
+      });
+      const btnGoPreterm = document.getElementById('btn-goto-preterm-curves');
+      if (btnGoPreterm) {
+        btnGoPreterm.addEventListener('click', () => {
+          const tb = document.getElementById('tab-btn-preterm');
+          if (tb) tb.click();
+          const card = document.getElementById('tab-preterm');
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
 
       document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -4839,10 +5817,15 @@
       document.getElementById('btn-ok-modal').addEventListener('click', closeModal);
       modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
       document.getElementById('btn-reset').addEventListener('click', () => {
+        saveBackupSnapshot();
         Object.assign(state, PRESETS.dnt, { sex: 1, years: 1, months: 0, days: 0, weight: 9.6, height: 75.5, hc: 46.0, muac: null, gaWeeks: 39, birthWeight: 3200, birthLength: 50, edema: false, emaciation: false, appetite: 'na' });
         applyStateToInputs();
         render();
+        showToast('Valores restablecidos (puedes usar "Recuperar datos")');
       });
+      document.getElementById('btn-clear-all').addEventListener('click', clearAllFields);
+      document.getElementById('btn-undo-clear').addEventListener('click', restoreClearedFields);
+      updateUndoButton();
 
       // QR Modal & History handlers
       const qrModal = document.getElementById('qr-modal');
@@ -4940,6 +5923,5 @@
       }
     });
   </script>
-  <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("./sw.js").catch(() => {}); }</script>
 </body>
 </html>

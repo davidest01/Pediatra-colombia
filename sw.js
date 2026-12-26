@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pediatria-co-offline-v2';
+const CACHE_NAME = 'pediatria-co-offline-v6';
 const ASSETS = [
   './',
   './index.html',
